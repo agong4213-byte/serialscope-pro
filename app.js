@@ -665,6 +665,10 @@ el.btnLicense.onclick = () => {
 el.btnCloseModal.onclick = () => el.licenseModal.close();
 el.btnBuyPro.onclick = () => window.open(POLAR_CONFIG.checkoutUrl, "_blank", "noopener");
 
+if (!POLAR_CONFIG.allowLocalPreviewTrial) {
+  el.btnPreviewPro.style.display = "none";
+}
+
 el.btnPreviewPro.onclick = () => {
   try {
     state.license = enableLocalPreviewPro();
@@ -700,3 +704,13 @@ revalidateSavedPolarKey().then((updated) => {
   state.license = updated;
   updateLicenseUI();
 });
+
+// 若買家剛從 Polar Checkout 付款返回，自動開啟授權輸入視窗
+if (new URLSearchParams(window.location.search).has("checkout_id") && !isPro()) {
+  el.polarOrgInput.value = POLAR_CONFIG.organizationId;
+  el.licenseMsg.textContent =
+    state.lang === "zh-TW"
+      ? "感謝購買！請從訂單確認信或 Polar Customer Portal 複製 SERI- 開頭的金鑰貼於下方啟用。"
+      : "Thank you for purchasing! Paste your SERI- license key from your order email or Polar Customer Portal below.";
+  el.licenseModal.showModal();
+}

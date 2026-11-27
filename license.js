@@ -6,10 +6,10 @@
 export const POLAR_CONFIG = {
   // 已設定 ForgeKit Labs (forgekit-labs-tw) Organization ID
   organizationId: "addc6537-ce86-4cd0-955d-1468295a5fdf",
-  // 待 Polar 商品建立完成後填入 Checkout URL
-  checkoutUrl: "https://polar.sh",
-  // 若為開發／本機預覽驗證用，可保留 true；正式上線販售可改為 false
-  allowLocalPreviewTrial: true,
+  // 正式 Polar.sh Checkout URL
+  checkoutUrl: "https://buy.polar.sh/polar_cl_2nLCngHy5lREhQBSwYeuXCmSVEAmfRcLvaybK0odmF6",
+  // 正式上線關閉本機預覽免費解鎖
+  allowLocalPreviewTrial: false,
 };
 
 const STORAGE_KEY = "serialscope_pro_license_v1";
