@@ -55,6 +55,15 @@ export function clearSavedLicense(customStorage = null) {
   getStorage(customStorage)?.removeItem(STORAGE_KEY);
 }
 
+function friendlyPolarError(status, body = "") {
+  if (status === 404) return "金鑰無效、已撤銷或已過期，請確認後重新輸入 / Invalid, revoked or expired license key";
+  if (status === 403 && /activations/i.test(body)) {
+    return "此金鑰已達裝置啟用上限，請至 Polar Customer Portal 解除舊裝置 / Activation limit reached — deactivate an old device in the Polar Customer Portal";
+  }
+  if (status === 429) return "嘗試次數過多，請稍後再試 / Too many attempts, please try again later";
+  return `授權伺服器錯誤 (${status})，請稍後再試 / License server error (${status}), please try again later`;
+}
+
 async function postPolarJson(endpoint, body, fetchFn = fetch) {
   const resp = await fetchFn(`https://api.polar.sh/v1/customer-portal/license-keys/${endpoint}`, {
     method: "POST",
@@ -63,7 +72,7 @@ async function postPolarJson(endpoint, body, fetchFn = fetch) {
   });
   if (!resp.ok) {
     const errText = await resp.text().catch(() => "");
-    const err = new Error(`Polar API (${resp.status}): ${errText || "授權請求失敗"}`);
+    const err = new Error(friendlyPolarError(resp.status, errText));
     err.status = resp.status;
     err.body = errText;
     throw err;
