@@ -1,6 +1,6 @@
 # SerialScope Pro 上線與變現執行包 (Launch Kit)
 
-## 1. 一旦帳號驗證完成，5 分鐘上線步驟
+## 1. 上線步驟（✅ 已完成：GitHub Pages 與 Polar 收款皆已上線）
 1. **GitHub 建庫與 Pages 部署**：
    - 建立公開 repo（例如 `serialscope-pro`），將 `serial_studio_pro/` 內檔案推送上去。
    - 開啟 **Settings → Pages → Deploy from branch (`main` / root)**，立即獲得免費 HTTPS 網址（WebSerial API 需要 HTTPS 才可運作，GitHub Pages 與 Cloudflare Pages 天生支援 HTTPS）。
@@ -25,4 +25,4 @@
 > - 1-click live telemetry demo (try it without plugging in hardware)
 > - Pro ($15 one-time) adds Hex/ASCII view & byte TX, CSV/JSONL export, regex anomaly alerts, and 1-click ESP32 `0x4xxxxxxx` backtrace -> `addr2line` extraction.
 >
-> Link: `<YOUR_HTTPS_URL>` — feedback and bug reports welcome!
+> Link: https://agong4213-byte.github.io/serialscope-pro/ — feedback and bug reports welcome!

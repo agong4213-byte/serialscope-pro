@@ -8,7 +8,6 @@ import {
 import {
   POLAR_CONFIG,
   activateAndSavePolarKey,
-  clearSavedLicense,
   enableLocalPreviewPro,
   loadSavedLicense,
   revalidateSavedPolarKey,
@@ -680,17 +679,15 @@ el.btnPreviewPro.onclick = () => {
 };
 
 el.btnActivateKey.onclick = async () => {
-  const orgId = el.polarOrgInput.value.trim() || POLAR_CONFIG.organizationId;
+  // 一律使用內建的 Organization ID，避免使用者改填自己的 Polar 組織來繞過授權
   const key = el.licenseKeyInput.value.trim();
   el.licenseMsg.textContent = t("verifying");
   try {
-    state.license = await activateAndSavePolarKey(key, orgId);
+    state.license = await activateAndSavePolarKey(key, POLAR_CONFIG.organizationId);
     updateLicenseUI();
     el.licenseMsg.textContent = `${t("proStatus")}: ${state.license.key}`;
   } catch (err) {
-    clearSavedLicense();
-    state.license = { active: false, mode: "free" };
-    updateLicenseUI();
+    // 啟用失敗時保留原本有效的授權，只顯示錯誤
     el.licenseMsg.textContent = err.message;
   }
 };

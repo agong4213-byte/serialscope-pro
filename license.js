@@ -20,14 +20,34 @@ function getStorage(customStorage) {
   return null;
 }
 
-export function loadSavedLicense(customStorage = null) {
+const FREE_STATE = Object.freeze({ active: false, mode: "free", key: "", activationId: null, expiresAt: null });
+
+function freeState() {
+  return { ...FREE_STATE };
+}
+
+/**
+ * 讀取本機保存授權；會拒絕：已停用的預覽模式、非 Polar 授權、已過期授權
+ */
+export function loadSavedLicense(customStorage = null, { now = Date.now() } = {}) {
   try {
     const store = getStorage(customStorage);
     const raw = store?.getItem(STORAGE_KEY);
-    if (!raw) return { active: false, mode: "free", key: "", activationId: null, expiresAt: null };
-    return JSON.parse(raw);
+    if (!raw) return freeState();
+    const saved = JSON.parse(raw);
+    if (!saved?.active) return freeState();
+    if (saved.mode === "preview" && POLAR_CONFIG.allowLocalPreviewTrial) return saved;
+    if (saved.mode !== "polar" || !saved.rawKey) {
+      store?.removeItem(STORAGE_KEY);
+      return freeState();
+    }
+    if (saved.expiresAt && Date.parse(saved.expiresAt) <= now) {
+      store?.removeItem(STORAGE_KEY);
+      return freeState();
+    }
+    return saved;
   } catch {
-    return { active: false, mode: "free", key: "", activationId: null, expiresAt: null };
+    return freeState();
   }
 }
 
@@ -45,6 +65,7 @@ async function postPolarJson(endpoint, body, fetchFn = fetch) {
     const errText = await resp.text().catch(() => "");
     const err = new Error(`Polar API (${resp.status}): ${errText || "授權請求失敗"}`);
     err.status = resp.status;
+    err.body = errText;
     throw err;
   }
   return resp.json();
@@ -77,8 +98,10 @@ export async function activateAndSavePolarKey(
     );
     activationId = data?.id || null;
   } catch (err) {
-    // 若該商品未開啟 Activation 裝置數限制，Polar 可能回傳 400/422，改用 /validate 驗證
-    if (err.status === 400 || err.status === 422) {
+    // 若該商品未開啟 Activation 裝置數限制，Polar 回傳 403「does not support activations」，改用 /validate 驗證
+    // （注意：裝置數已滿同樣是 403，此時不可退回 /validate，否則會繞過裝置上限）
+    const noActivationSupport = err.status === 403 && /not support activations/i.test(err.body || "");
+    if (noActivationSupport || err.status === 400 || err.status === 422) {
       data = await postPolarJson(
         "validate",
         { key: trimmedKey, organization_id: orgId },
@@ -131,7 +154,7 @@ export async function revalidateSavedPolarKey(
     const lk = data?.license_key || data;
     if (lk?.status && lk.status !== "granted") {
       clearSavedLicense(storage);
-      return { active: false, mode: "free", key: "", activationId: null, expiresAt: null };
+      return freeState();
     }
     const updated = { ...saved, expiresAt: lk?.expires_at || saved.expiresAt, validatedAt: new Date().toISOString() };
     getStorage(storage)?.setItem(STORAGE_KEY, JSON.stringify(updated));
@@ -139,7 +162,7 @@ export async function revalidateSavedPolarKey(
   } catch (err) {
     if (err.status === 404 || err.status === 400 || err.status === 422) {
       clearSavedLicense(storage);
-      return { active: false, mode: "free", key: "", activationId: null, expiresAt: null };
+      return freeState();
     }
     return saved; // 離線時保留本地快取授權
   }

@@ -106,3 +106,52 @@ test("activateAndSavePolarKey calls /activate and persists license", async () =>
   });
   assert.equal(afterRevoke.active, false);
 });
+
+test("loadSavedLicense rejects preview / forged / expired licenses when trial is disabled", () => {
+  const store = createMemoryStorage();
+  const KEY = "serialscope_pro_license_v1";
+
+  store.setItem(KEY, JSON.stringify({ active: true, mode: "preview", key: "LOCAL-PREVIEW" }));
+  assert.equal(loadSavedLicense(store).active, false);
+  assert.equal(store.getItem(KEY), null);
+
+  store.setItem(KEY, JSON.stringify({ active: true, mode: "polar" })); // 缺 rawKey
+  assert.equal(loadSavedLicense(store).active, false);
+
+  store.setItem(KEY, JSON.stringify({ active: true, mode: "polar", rawKey: "SERI-X", expiresAt: "2020-01-01T00:00:00Z" }));
+  assert.equal(loadSavedLicense(store).active, false);
+
+  store.setItem(KEY, JSON.stringify({ active: true, mode: "polar", rawKey: "SERI-X", expiresAt: null }));
+  assert.equal(loadSavedLicense(store).active, true);
+});
+
+function errorResponse(status, body) {
+  return { ok: false, status, text: async () => body, json: async () => JSON.parse(body) };
+}
+
+test("activate falls back to /validate when the key has no activation limit (403)", async () => {
+  const store = createMemoryStorage();
+  const calls = [];
+  const mockFetch = async (url) => {
+    calls.push(url.split("/").pop());
+    if (url.endsWith("/activate")) {
+      return errorResponse(403, JSON.stringify({ error: "NotPermitted", detail: "This license key does not support activations." }));
+    }
+    return { ok: true, json: async () => ({ status: "granted", display_key: "SERI-****-1111", expires_at: null }) };
+  };
+  const state = await activateAndSavePolarKey("SERI-TEST-1111", "org", { fetchFn: mockFetch, storage: store });
+  assert.deepEqual(calls, ["activate", "validate"]);
+  assert.equal(state.active, true);
+});
+
+test("activate does NOT fall back to /validate when activation limit is reached (403)", async () => {
+  const store = createMemoryStorage();
+  const calls = [];
+  const mockFetch = async (url) => {
+    calls.push(url.split("/").pop());
+    return errorResponse(403, JSON.stringify({ error: "NotPermitted", detail: "License key only supports 3 activations." }));
+  };
+  await assert.rejects(activateAndSavePolarKey("SERI-TEST-2222", "org", { fetchFn: mockFetch, storage: store }));
+  assert.deepEqual(calls, ["activate"]);
+  assert.equal(loadSavedLicense(store).active, false);
+});
