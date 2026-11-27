@@ -4,9 +4,9 @@
  */
 
 export const POLAR_CONFIG = {
-  // 上線前請於 Polar.sh Dashboard -> Settings 填入 Organization ID (UUID)
-  organizationId: "",
-  // 上線前請填入 Polar.sh 商品 Checkout URL
+  // 已設定 ForgeKit Labs (forgekit-labs-tw) Organization ID
+  organizationId: "addc6537-ce86-4cd0-955d-1468295a5fdf",
+  // 待 Polar 商品建立完成後填入 Checkout URL
   checkoutUrl: "https://polar.sh",
   // 若為開發／本機預覽驗證用，可保留 true；正式上線販售可改為 false
   allowLocalPreviewTrial: true,
