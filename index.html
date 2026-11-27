@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SerialScope Pro — Zero-Install WebSerial Plotter &amp; Crash Analyzer</title>
+  <meta name="description" content="Browser-based WebSerial debugger, real-time multi-channel waveform plotter, Hex frame monitor, and ESP32 crash backtrace extractor." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>SerialScope</span>
+      <span id="planBadge" class="badge">FREE</span>
+      <span id="connStatus" class="muted">Disconnected</span>
+    </div>
+
+    <div class="toolbar">
+      <select id="baudSelect" title="Baud Rate">
+        <option value="9600">9600</option>
+        <option value="57600">57600</option>
+        <option value="115200" selected>115200</option>
+        <option value="460800">460800</option>
+        <option value="921600">921600</option>
+        <option value="2000000">2000000</option>
+      </select>
+      <button id="btnConnect" class="primary">Connect Serial</button>
+      <button id="btnDemoStream">Live Demo</button>
+      <button id="btnRts" disabled title="Toggle RTS">RTS</button>
+      <button id="btnDtr" disabled title="Toggle DTR">DTR</button>
+      <button id="btnClear">Clear</button>
+      <button id="btnLang">中文 / EN</button>
+      <button id="btnLicense" class="pro-btn">Pro License</button>
+    </div>
+  </header>
+
+  <section id="heroStrip" class="hero-strip">
+    <div class="hero-copy">
+      <strong id="heroTitle">Zero-Install Browser Serial Plotter &amp; Crash Analyzer</strong>
+      <span id="heroDesc">Debug ESP32, STM32 &amp; Arduino directly in Chrome/Edge.</span>
+    </div>
+    <div class="hero-actions">
+      <button id="btnHeroDemo" class="primary">Run 1-Click Telemetry Demo</button>
+      <button id="btnHeroUpgrade" class="pro-btn">Get Pro ($15)</button>
+      <button id="btnHeroDismiss" title="Hide">×</button>
+    </div>
+  </section>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <span id="terminalTitle">Serial Monitor</span>
+        <div class="card-tools">
+          <input id="filterInput" type="text" placeholder="Filter keyword / Regex..." style="width: 150px" />
+          <label class="muted"><input id="chkTimestamp" type="checkbox" checked /> <span id="lblTimestamp">Timestamps</span></label>
+          <label class="muted"><input id="chkHexView" type="checkbox" /> <span id="lblHexView">Hex View (Pro)</span></label>
+          <label class="muted"><input id="chkAutoScroll" type="checkbox" checked /> <span id="lblAutoScroll">Auto-scroll</span></label>
+          <button id="btnExportTxt">Export TXT</button>
+          <button id="btnCrashScan">Scan Crash Addr (Pro)</button>
+        </div>
+      </div>
+
+      <div id="alertBanner" class="alert-banner">
+        <span id="alertText">Alert matched</span>
+        <button id="btnDismissAlert">×</button>
+      </div>
+
+      <div id="terminalBody" class="terminal-body"></div>
+
+      <div class="send-bar">
+        <input id="txInput" type="text" placeholder="Send command (e.g. HELP or Hex: AA 55 01)..." />
+        <select id="lineEnding">
+          <option value="\n">LF (\n)</option>
+          <option value="\r\n" selected>CRLF (\r\n)</option>
+          <option value="\r">CR (\r)</option>
+          <option value="">None</option>
+          <option value="HEX">Hex Bytes (Pro)</option>
+        </select>
+        <button id="btnSend" class="primary">Send</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <span id="plotTitle">Live Multi-Channel Plotter (key:val or CSV)</span>
+        <div class="card-tools">
+          <button id="btnPausePlot">Pause Plot</button>
+          <button id="btnResetPlot">Reset Plot</button>
+          <button id="btnExportCsv">Export CSV (Pro)</button>
+          <button id="btnExportJsonl">Export JSONL (Pro)</button>
+        </div>
+      </div>
+      <div class="plot-wrap">
+        <canvas id="plotCanvas"></canvas>
+      </div>
+      <div id="statsStrip" class="stats-strip">Waiting for numeric telemetry (e.g. pitch:12.4,roll:-3.2 or 12.4,-3.2)</div>
+    </section>
+
+    <section class="bottom-deck">
+      <div class="card">
+        <div class="card-header">
+          <span id="macrosTitle">Quick Macro Deck (Free: 4 / Pro: Unlimited)</span>
+          <div class="card-tools">
+            <input id="macroName" type="text" placeholder="Label" style="width: 85px" />
+            <input id="macroPayload" type="text" placeholder="Payload" style="width: 140px" />
+            <button id="btnAddMacro">Add Macro</button>
+          </div>
+        </div>
+        <div id="macroGrid" class="macro-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span id="alertTitle">Anomaly Regex Alerts (Pro)</span>
+          <div class="card-tools">
+            <input id="alertRegexInput" type="text" value="Guru Meditation|PANIC|ERROR|WATCHDOG" style="width: 240px" />
+            <label class="muted"><input id="chkAlertEnable" type="checkbox" checked /> <span id="lblAlertEnable">Enable</span></label>
+          </div>
+        </div>
+        <div style="padding: 10px 12px" class="muted">
+          <div id="alertHint">Highlights matching lines immediately and extracts ESP32 0x4xxxxxxx backtrace addresses.</div>
+          <div id="crashOutput" style="margin-top: 8px; font-family: var(--mono); color: var(--accent); white-space: pre-wrap;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="licenseModal">
+    <h3 id="modalTitle" style="margin-top: 0">Activate SerialScope Pro</h3>
+    <p id="modalDesc" class="muted"></p>
+    <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px">
+      <input id="polarOrgInput" type="text" placeholder="Polar Organization ID (UUID)" />
+      <input id="licenseKeyInput" type="text" placeholder="License Key (e.g. SERI-XXXX-XXXX)" />
+      <div id="licenseMsg" class="muted"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="btnBuyPro" class="pro-btn">Buy on Polar ($15)</button>
+      <button id="btnPreviewPro">Local Preview Unlock</button>
+      <button id="btnActivateKey" class="primary">Activate Key</button>
+      <button id="btnCloseModal">Close</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
